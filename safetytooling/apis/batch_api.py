@@ -140,7 +140,7 @@ class BatchInferenceAPI:
         if log_dir is not None:
             log_dir.mkdir(parents=True, exist_ok=True)
 
-        if model_id in ANTHROPIC_MODELS:
+        if model_id in ANTHROPIC_MODELS or model_id.startswith("claude"):
             assert max_tokens is not None, "max_tokens must be provided for Anthropic models"
             kwargs["max_tokens"] = max_tokens
 
@@ -172,21 +172,21 @@ class BatchInferenceAPI:
             return cached_responses, "cached"
 
         if chunk is None:
-            if model_id in ANTHROPIC_MODELS:
+            if model_id in ANTHROPIC_MODELS or model_id.startswith("claude"):
                 chunk = 100_000
             elif model_id in GPT_CHAT_MODELS:
                 chunk = 50_000
             else:
                 raise ValueError(f"Model {model_id} is not supported. Only Claude and OpenAI models are supported.")
 
-        if model_id in ANTHROPIC_MODELS:
+        if model_id in ANTHROPIC_MODELS or model_id.startswith("claude"):
             chunks = chunk_prompts_for_anthropic(uncached_prompts, chunk_size=chunk)
         else:
             chunks = [uncached_prompts[i : i + chunk] for i in range(0, len(uncached_prompts), chunk)]
 
         async def process_chunk(chunk_prompts, callback_fn: Callable[[str], None] | None) -> tuple[list[LLMResponse], str]:
             print(f"Batch kwargs: {kwargs}")
-            if model_id in ANTHROPIC_MODELS:
+            if model_id in ANTHROPIC_MODELS or model_id.startswith("claude"):
                 return await self._anthropic_batch(
                     model_id=model_id,
                     prompts=chunk_prompts,
